@@ -1,0 +1,29 @@
+# Render Blueprint — CyberCalendar v2.9.2 (piano free)
+# Deploy: render.com → New + → Blueprint → collega il repository con questo file.
+# Le variabili con sync=false vanno riempite nel pannello (Environment) dopo il primo deploy.
+services:
+  - type: web
+    name: cybercalendar
+    runtime: node
+    plan: free
+    region: frankfurt          # più vicino all'Italia
+    branch: main
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /api/salute
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000             # Render instrada il traffico https su questa porta interna
+      - key: APP_NAME
+        value: CyberCalendar
+      - key: PUBLIC_URL
+        sync: false             # es. https://cybercalendar-xxxx.onrender.com (dopo il primo deploy)
+      - key: REDIRECT_URI
+        sync: false             # es. https://cybercalendar-xxxx.onrender.com/oauth2callback
+      - key: GEMINI_API_KEY
+        sync: false             # chiave AIza… da aistudio.google.com/apikey
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash # verrà aggiornato al meglio disponibile con la chiave

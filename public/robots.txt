@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow:
+
+# CyberCalendar PWA — agenda con Gemini
+# Tutti i file pubblici sono indicizzabili.
+
+Sitemap: /sitemap.xml

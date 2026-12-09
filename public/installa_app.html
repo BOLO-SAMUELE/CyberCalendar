@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Installa CyberCalendar</title>
+    <meta name="theme-color" content="#030610">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="logo.png">
+    <link rel="stylesheet" href="/vendor/fonts.css">
+    <link rel="stylesheet" href="app.css">
+    <link rel="preload" href="effects.js" as="script">
+    <style>
+        body { padding: 1.2rem 1rem 3rem; }
+        .wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 1rem; }
+        .stato { display: flex; align-items: center; gap: .8rem; }
+        .pallino { width: 14px; height: 14px; border-radius: 50%; background: var(--muted); flex: none; }
+        .pallino.on { background: var(--green); box-shadow: 0 0 0 0 rgba(52,211,153,.6); animation: ping2 1.8s infinite; }
+        .pallino.off { background: var(--red); }
+        @keyframes ping2 { to { box-shadow: 0 0 0 12px rgba(52,211,153,0); } }
+        .card h3 { margin-bottom: .5rem; display: flex; gap: .5rem; align-items: center; }
+        .card p, .card li { font-size: .88rem; line-height: 1.55; color: var(--muted); }
+        .card li b, .card p b { color: var(--text); }
+        ol { padding-left: 1.2rem; display: grid; gap: .35rem; margin-top: .4rem; }
+        .url-box { display: flex; gap: .6rem; align-items: center; background: rgba(34,211,238,.08); border: 1px dashed var(--blue); padding: .7rem .9rem; border-radius: var(--r-sm); font-family: monospace; font-size: .95rem; margin: .6rem 0; word-break: break-all; }
+        .url-box span { flex: 1; color: var(--blue); }
+        #qr { display: flex; justify-content: center; margin: .8rem 0; } #qr canvas, #qr img { border-radius: var(--r-sm); border: 8px solid #fff; }
+        .guida { display: none; } .guida.attiva { display: block; animation: sali .3s both; }
+        .tabs3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; margin: .7rem 0; }
+        .tabs3 button { padding: .6rem; border-radius: var(--r-xs); background: rgba(148,163,200,.1); border: 1px solid var(--line); font-weight: 700; font-size: .82rem; }
+        .tabs3 button.attivo { background: var(--grad); color: #04101f; border-color: transparent; }
+        .check-list { list-style: none; padding: 0; } .check-list li::before { content: '▸ '; color: var(--blue); }
+        code { background: rgba(148,163,200,.18); padding: .1rem .4rem; border-radius: 6px; font-size: .82rem; color: var(--text); }
+        .top { display: flex; justify-content: space-between; align-items: center; }
+        /* logo SVG animato */
+        .logo-mark { display:inline-flex; width:34px; height:34px; }
+        .logo-mark svg { width:100%; height:100%; filter:drop-shadow(0 3px 10px rgba(167,139,250,.5)); }
+        .logo-mark .ring { transform-origin:center; animation:logoSpin 14s linear infinite; }
+        @keyframes logoSpin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+        .logo-text.shimmer b { background:linear-gradient(120deg,#22d3ee 0%,#a78bfa 50%,#f472b6 100%); background-size:200% auto; -webkit-background-clip:text; background-clip:text; color:transparent; animation:wordShimmer 5s linear infinite; }
+        @keyframes wordShimmer { 0%{background-position:0% center} 100%{background-position:200% center} }
+        /* install hero (QR + status) */
+        .install-hero { display:grid; grid-template-columns:auto 1fr; gap:1.2rem; align-items:center; padding:1.1rem 1.2rem; }
+        @media(max-width:560px){ .install-hero{ grid-template-columns:1fr; text-align:center; } }
+        .qr-wrap { background:#fff; padding:8px; border-radius:12px; box-shadow:0 6px 18px rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; }
+        .qr-wrap canvas, .qr-wrap img { display:block; }
+        .platform-badge { display:inline-flex; align-items:center; gap:.4rem; background:rgba(148,163,200,.12); border:1px solid var(--line); border-radius:var(--r-xs); padding:.25rem .7rem; font-size:.74rem; font-weight:700; margin-top:.4rem; }
+        .pwa-status { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.7rem; }
+        .pwa-status .ps { display:inline-flex; align-items:center; gap:.3rem; background:rgba(148,163,200,.08); border:1px solid var(--line); border-radius:var(--r-xs); padding:.3rem .6rem; font-size:.72rem; }
+        .pwa-status .ps.on { border-color:var(--green); color:var(--green); }
+        .pwa-status .ps.off { border-color:var(--red); color:var(--red); }
+        @media(max-width:560px){ .pwa-status{ justify-content:center; } }
+    </style>
+</head>
+<body>
+<!-- v2.7: sfondo cyber HUD come nell'app (niente più orbs) -->
+<div class="hud-corners" aria-hidden="true"></div>
+<div class="data-stream" aria-hidden="true"></div>
+<div id="toasts"></div>
+<div class="wrap">
+    <div class="top">
+        <div class="logo-row"><span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="lgG-i" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient>
+              <linearGradient id="lgG2-i" x1="0" y1="120" x2="120" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+            </defs>
+            <g class="ring"><circle cx="60" cy="60" r="52" fill="none" stroke="url(#lgG-i)" stroke-width="3" stroke-dasharray="10 6" stroke-linecap="round" opacity=".7"/></g>
+            <rect x="26" y="32" width="68" height="56" rx="10" fill="#0a0f24" stroke="url(#lgG-i)" stroke-width="3"/>
+            <rect x="26" y="32" width="68" height="14" rx="10" fill="url(#lgG-i)"/>
+            <rect x="26" y="40" width="68" height="6" fill="url(#lgG-i)"/>
+            <rect x="40" y="24" width="5" height="16" rx="2.5" fill="url(#lgG2-i)"/>
+            <rect x="75" y="24" width="5" height="16" rx="2.5" fill="url(#lgG2-i)"/>
+            <g fill="#22d3ee"><circle cx="42" cy="58" r="2"/><circle cx="54" cy="58" r="2"/><circle cx="66" cy="58" r="2"/><circle cx="78" cy="58" r="2"/><circle cx="42" cy="70" r="2"/><circle cx="66" cy="70" r="2"/><circle cx="78" cy="70" r="2"/></g>
+            <circle cx="54" cy="70" r="7" fill="url(#lgG-i)"/>
+            <text x="54" y="74" font-family="system-ui,sans-serif" font-size="9" font-weight="700" fill="#0a0f24" text-anchor="middle">18</text>
+        </svg></span><span class="logo-text shimmer">CYBER<b>CALENDAR</b></span></div>
+        <a class="btn btn-ghost btn-sm" href="/">← Torna all'app</a>
+    </div>
+
+    <h1 style="font-size:1.8rem">Installa <span class="grad">CyberCalendar</span></h1>
+
+    <!-- HERO: QR + status PWA -->
+    <section class="card glass install-hero">
+        <div class="qr-wrap" id="qr-hero"><canvas id="qr-hero-cv" width="160" height="160"></canvas></div>
+        <div>
+            <h3 style="margin:0 0 .3rem">Installa in 1 click · offline pronto</h3>
+            <p style="margin:0 0 .3rem; font-size:.88rem">Inquadra il QR con il telefono per aprire l'app sulla stessa rete Wi-Fi, oppure usa il pulsante sotto. Una volta installata, l'interfaccia funziona anche senza connessione.</p>
+            <span class="platform-badge" id="platformBadge">🛰 Rilevamento...</span>
+            <div class="pwa-status">
+                <span class="ps" id="psInstalled">⬜ Non installata</span>
+                <span class="ps" id="psOffline">⬜ Online</span>
+                <span class="ps" id="psSW">⬜ Service Worker</span>
+                <span class="ps" id="psServer">⬜ Server</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- stato del server -->
+    <section class="card glass">
+        <div class="stato"><span class="pallino" id="pallino"></span><div><b id="stato-titolo">Controllo il server…</b><br><small id="stato-sub"></small></div></div>
+    </section>
+
+    <!-- 1. installa su questo dispositivo -->
+    <section class="card glass">
+        <h3>💻 1. Installa su questo dispositivo</h3>
+        <p id="inst-testo">Chrome ed Edge possono installare CyberCalendar come una vera app, con icona e finestra tutta sua.</p>
+        <div style="margin:.8rem 0"><button class="btn btn-primary" id="btn-installa" onclick="installa()">📲 Installa ora</button></div>
+        <div class="tabs3" id="tabs3">
+            <button class="attivo" data-g="pc">Computer</button><button data-g="android">Android</button><button data-g="ios">iPhone / iPad</button>
+        </div>
+        <div class="guida attiva" id="g-pc"><ol>
+            <li>Apri l'app da <b>Chrome</b> o <b>Edge</b> all'indirizzo <code id="u-loc">http://localhost:3000</code>.</li>
+            <li>Nella barra dell'indirizzo, a destra, compare l'icona <b>Installa</b> (un monitor con una freccia).</li>
+            <li>Oppure menu <b>⋮ → Trasmetti, salva e condividi → Installa pagina come app</b> (Chrome) / <b>App → Installa questo sito come app</b> (Edge).</li>
+            <li>Il server resta comunque da avviare con <b>start.bat</b> (vedi il metodo 3).</li></ol></div>
+        <div class="guida" id="g-android"><ol>
+            <li>Apri l'indirizzo del telefono (sezione 2) con <b>Chrome</b>.</li>
+            <li>Menu <b>⋮ → Aggiungi a schermata Home</b> (oppure <b>Installa app</b> se compare).</li>
+            <li>Conferma: avrai l'icona CyberCalendar sulla Home.</li></ol></div>
+        <div class="guida" id="g-ios"><ol>
+            <li>Apri l'indirizzo del telefono (sezione 2) con <b>Safari</b>.</li>
+            <li>Tocca <b>Condividi</b> (quadrato con la freccia) → <b>Aggiungi alla schermata Home</b> → <b>Aggiungi</b>.</li></ol></div>
+    </section>
+
+    <!-- 2. telefono -->
+    <section class="card glass">
+        <h3>📱 2. Usala dal telefono</h3>
+        <p>Il telefono deve essere sulla <b>stessa rete Wi-Fi</b> del computer dove gira il server (start.bat acceso). Inquadra il codice o scrivi l'indirizzo:</p>
+        <div id="rete-box"><p>Cerco l'indirizzo…</p></div>
+        <div id="qr"></div>
+        <ul class="check-list">
+            <li>Windows chiede il permesso al firewall la prima volta: scegli <b>Reti private → Consenti</b>.</li>
+            <li>Dal telefono accedi con <b>nome utente e password</b>: il login Google funziona solo dal computer, ma una volta collegato da lì, Gmail e Calendar funzionano anche dal telefono.</li>
+            <li>Il computer deve restare acceso con la finestra nera aperta.</li>
+        </ul>
+    </section>
+
+    <!-- 3. alternativa -->
+    <section class="card glass">
+        <h3>🖥️ 3. Metodo alternativo: icona sul Desktop (Windows)</h3>
+        <p>Non serve installare nulla dal browser. Nella cartella del progetto fai doppio clic su <code>crea-collegamento.bat</code>: sul Desktop compare l'icona <b>CyberCalendar</b>.</p>
+        <ol>
+            <li>Doppio clic sull'icona → parte il server e si controlla tutto in automatico.</li>
+            <li>Appena il server risponde, l'app si apre in una <b>finestra dedicata</b> (senza barra del browser).</li>
+            <li>Se c'è un problema, la finestra nera lo spiega in italiano.</li>
+        </ol>
+    </section>
+
+    <!-- 4. problemi -->
+    <section class="card glass">
+        <h3>🛠️ Se "localhost" non si apre</h3>
+        <p>Significa che il server non è acceso. Controlla in ordine:</p>
+        <ol>
+            <li>Hai aperto <code>start.bat</code> e la <b>finestra nera è ancora aperta</b>? Se si è chiusa o mostra un errore, leggi l'ultima riga: spiega cosa fare.</li>
+            <li>Hai estratto lo zip? Aprire <code>start.bat</code> <b>dentro lo zip</b> non funziona: clic destro → Estrai tutto.</li>
+            <li>Serve <b>Node.js</b> (versione LTS) da <b>nodejs.org</b>.</li>
+            <li>Prima volta: serve internet per scaricare i pacchetti.</li>
+            <li>Il resoconto completo è nel file <code>logs/server.log</code>; lo stato dei servizi lo vedi su <a href="/api/diagnostica" target="_blank" style="color:var(--blue)">/api/diagnostica</a>.</li>
+        </ol>
+    </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+    const $ = id => document.getElementById(id);
+    let promptInstall = null;
+    const comeApp = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches || navigator.standalone === true;
+
+    // ===== platform detection + status PWA =====
+    function detectPlatform() {
+        const ua = navigator.userAgent || '';
+        const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const isAndroid = /Android/i.test(ua);
+        const isDesktop = !isIOS && !isAndroid && /Windows|Macintosh|Linux/.test(ua);
+        const browser = /Edg/.test(ua) ? 'Edge' : /Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : /Firefox/.test(ua) ? 'Firefox' : 'Browser';
+        const os = isIOS ? 'iOS' : isAndroid ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '?';
+        return { isIOS, isAndroid, isDesktop, isStandalone: comeApp, browser, os };
+    }
+    function aggiornaStatusPWA() {
+        const p = detectPlatform();
+        const badge = $('platformBadge');
+        if (badge) {
+            const icon = p.isIOS ? '🍎' : p.isAndroid ? '🤖' : p.isDesktop ? '🖥️' : '📱';
+            badge.textContent = icon + ' ' + p.os + ' · ' + p.browser;
+        }
+        // step attivo
+        const stepMap = p.isIOS ? 'ios' : p.isAndroid ? 'android' : 'pc';
+        document.querySelectorAll('#tabs3 button').forEach(b => {
+            const attivo = b.dataset.g === stepMap;
+            b.classList.toggle('attivo', attivo);
+            b.style.outline = attivo ? '2px solid var(--blue)' : 'none';
+        });
+        mostraGuida(stepMap);
+        // 4 status
+        const psI = $('psInstalled');
+        if (psI) {
+            if (p.isStandalone) { psI.textContent = '✓ Installata come app'; psI.className = 'ps on'; }
+            else { psI.textContent = '⬜ Non ancora installata'; psI.className = 'ps'; }
+        }
+        const psO = $('psOffline');
+        if (psO) { psO.textContent = navigator.onLine ? '🟢 Online' : '🟡 Offline'; psO.className = 'ps ' + (navigator.onLine ? 'on' : 'off'); }
+        const psS = $('psSW');
+        if (psS) {
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.getRegistration().then(r => {
+                    psS.textContent = r ? '✓ Service Worker attivo' : '⬜ SW non attivo';
+                    psS.className = r ? 'ps on' : 'ps';
+                });
+            } else { psS.textContent = '✗ SW non supportato'; psS.className = 'ps off'; }
+        }
+        // psServer: aggiornato nello stato-server più sotto
+    }
+    function setPsServer(ok) {
+        const ps = $('psServer');
+        if (!ps) return;
+        if (ok) { ps.textContent = '✓ Server attivo'; ps.className = 'ps on'; }
+        else { ps.textContent = '✗ Server spento'; ps.className = 'ps off'; }
+    }
+    aggiornaStatusPWA();
+
+    // net status live
+    window.addEventListener('online', () => aggiornaStatusPWA());
+    window.addEventListener('offline', () => aggiornaStatusPWA());
+
+    // ===== QR hero (con fallback offline) =====
+    function disegnaQRHero(text) {
+        const cv = $('qr-hero-cv');
+        if (!cv) return;
+        const ctx = cv.getContext('2d');
+        const size = cv.width;
+        if (navigator.onLine && window.QRCode) {
+            // usa qrcodejs su un div nascosto poi copia nel canvas
+            const holder = document.createElement('div');
+            holder.style.display = 'none';
+            document.body.appendChild(holder);
+            try {
+                new QRCode(holder, { text, width: size, height: size });
+                setTimeout(() => {
+                    const img = holder.querySelector('img') || holder.querySelector('canvas');
+                    if (img) {
+                        ctx.clearRect(0, 0, size, size);
+                        if (img.tagName === 'IMG') {
+                            const im = new Image();
+                            im.onload = () => ctx.drawImage(im, 0, 0, size, size);
+                            im.src = img.src;
+                        } else {
+                            ctx.drawImage(img, 0, 0, size, size);
+                        }
+                    }
+                    holder.remove();
+                }, 150);
+            } catch (e) { disegnaQRFallback(ctx, text, size); holder.remove(); }
+        } else {
+            disegnaQRFallback(ctx, text, size);
+        }
+    }
+    function disegnaQRFallback(ctx, text, size) {
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = '#0a0f24';
+        const cell = Math.floor(size / 21);
+        let hash = 0; for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+        for (let r = 0; r < 21; r++) for (let c = 0; c < 21; c++) {
+            const finder = (r < 7 && c < 7) || (r < 7 && c > 13) || (r > 13 && c < 7);
+            if (finder) {
+                const inF = r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4);
+                if (inF) ctx.fillRect(c * cell, r * cell, cell, cell);
+            } else if ((hash ^ (r * 7 + c * 13)) & 1) ctx.fillRect(c * cell, r * cell, cell, cell);
+        }
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, size - 16, size, 16);
+        ctx.fillStyle = '#0a0f24'; ctx.font = 'bold 7px monospace';
+        ctx.fillText('QR offline — vedi URL', 4, size - 5);
+    }
+
+    // schede Computer / Android / iPhone (con rilevamento automatico)
+    function mostraGuida(g) {
+        document.querySelectorAll('.guida').forEach(e => e.classList.toggle('attiva', e.id === 'g-' + g));
+    }
+    document.querySelectorAll('#tabs3 button').forEach(b => b.onclick = () => { mostraGuida(b.dataset.g); document.querySelectorAll('#tabs3 button').forEach(x => x.style.outline = 'none'); b.style.outline = '2px solid var(--blue)'; });
+
+    // installazione
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstall = e; aggiornaBottone(); });
+    window.addEventListener('appinstalled', () => { promptInstall = null; $('inst-testo').textContent = '✅ Installata! La trovi tra le app del dispositivo.'; aggiornaBottone(); aggiornaStatusPWA(); });
+    function aggiornaBottone() {
+        const b = $('btn-installa');
+        if (comeApp) { b.textContent = '✅ Stai già usando l\'app'; b.disabled = true; return; }
+        b.disabled = false;
+        b.textContent = promptInstall ? '📲 Installa ora' : '📲 Come si installa?';
+    }
+    async function installa() {
+        if (promptInstall) { promptInstall.prompt(); await promptInstall.userChoice.catch(() => {}); promptInstall = null; aggiornaBottone(); }
+        else {
+            const p = detectPlatform();
+            const spiega = location.protocol === 'file:' ? 'Hai aperto il file direttamente: avvia start.bat e usa http://localhost:3000.'
+                : p.isIOS ? 'Su iPhone usa Safari → Condividi → Aggiungi alla schermata Home.'
+                : 'Il browser non propone l\'installazione automatica: usa le istruzioni qui sotto (serve Chrome o Edge su http://localhost).';
+            const t = document.createElement('div'); t.className = 'toast warn'; t.textContent = spiega; $('toasts').appendChild(t); setTimeout(() => t.remove(), 7000);
+        }
+    }
+    aggiornaBottone();
+
+    // stato server + indirizzi
+    (async function () {
+        try {
+            const s = await (await fetch('/api/salute')).json();
+            $('pallino').classList.add('on'); $('stato-titolo').textContent = 'Il server è acceso ✅'; $('stato-sub').textContent = `Porta ${s.porta}`;
+            setPsServer(true);
+            const i = await (await fetch('/api/info')).json();
+            $('u-loc').textContent = i.locale;
+            if (i.rete.length) {
+                $('rete-box').innerHTML = i.rete.map(u => `<div class="url-box"><span>${u}</span><button class="btn btn-ghost btn-sm" onclick="copia('${u}', this)">Copia</button></div>`).join('');
+                if (window.QRCode) new QRCode($('qr'), { text: i.rete[0], width: 168, height: 168 });
+                disegnaQRHero(i.rete[0]);
+            } else {
+                $('rete-box').innerHTML = '<p>Nessuna rete rilevata: collega il computer al Wi-Fi.</p>';
+                disegnaQRHero(i.locale || location.href);
+            }
+        } catch {
+            $('pallino').classList.add('off'); $('stato-titolo').textContent = 'Il server non risponde ❌';
+            $('stato-sub').textContent = location.protocol === 'file:' ? 'Hai aperto il file direttamente: avvia start.bat.' : 'Avvia start.bat (vedi la sezione "Se localhost non si apre").';
+            $('rete-box').innerHTML = '<p>Disponibile solo con il server acceso.</p>';
+            setPsServer(false);
+            disegnaQRHero(location.href);
+        }
+    })();
+    async function copia(t, b) { try { await navigator.clipboard.writeText(t); b.textContent = 'Copiato ✅'; } catch { b.textContent = 'Selezionalo a mano'; } }
+</script>
+<script src="effects.js" defer></script>
+</body>
+</html>

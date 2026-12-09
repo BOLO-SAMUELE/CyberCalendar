@@ -1,0 +1,121 @@
+{
+  "id": "/",
+  "name": "CyberCalendar – agenda con Gemini",
+  "short_name": "CyberCalendar",
+  "description": "Calendario personale che legge email e circolari con Gemini e organizza verifiche, scadenze e impegni. Installabile come app, funziona offline.",
+  "lang": "it",
+  "dir": "ltr",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "window-controls-overlay",
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#030610",
+  "theme_color": "#030610",
+  "categories": [
+    "productivity",
+    "education",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "logo-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "logo-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "shot-mobile-calendario.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "description": "Calendario mensile con gli impegni del mese, colori per categoria"
+    },
+    {
+      "src": "shot-mobile-scadenze.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "description": "Prossime scadenze raggruppate per giorno con filtri e ricerca"
+    },
+    {
+      "src": "shot-mobile-comunicazioni.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "description": "Comunicazioni email con estrazione automatica degli impegni"
+    },
+    {
+      "src": "shot-desktop-calendario.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "description": "Vista desktop del calendario"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nuovo impegno",
+      "short_name": "Nuovo",
+      "url": "/?nuovo=1",
+      "description": "Aggiungi subito un nuovo impegno",
+      "icons": [
+        {
+          "src": "logo.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Installa app",
+      "short_name": "Installa",
+      "url": "/installa_app.html",
+      "description": "Guida all'installazione su qualsiasi dispositivo",
+      "icons": [
+        {
+          "src": "logo.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Diagnostica",
+      "short_name": "Diagnostica",
+      "url": "/api/diagnostica",
+      "icons": [
+        {
+          "src": "logo.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "prefer_related_applications": false,
+  "edge_side_panel": {
+    "preferred_width": 480
+  }
+}

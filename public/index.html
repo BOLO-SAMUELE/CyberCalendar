@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0">
+    <meta name="description" content="CyberCalendar – calendario personale con Gemini che legge Gmail, PDF e circolari e organizza verifiche, scadenze e impegni.">
+    <meta name="keywords" content="calendario IA, agenda scolastica, Gemini calendario, legge email, circolari PDF, PWA offline, promemoria, verifiche, scadenze, agenda studenti, agenda professori, installabile">
+    <meta name="author" content="CyberCalendar">
+    <meta name="robots" content="index, follow">
+    <title>CyberCalendar</title>
+    <meta name="theme-color" content="#030610" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#eef2ff" media="(prefers-color-scheme: light)">
+    <meta name="color-scheme" content="dark light">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="CyberCalendar">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="CyberCalendar">
+    <meta name="format-detection" content="telephone=no">
+    <meta property="og:title" content="CyberCalendar – agenda con Gemini">
+    <meta property="og:description" content="Calendario personale che legge Gmail, PDF delle circolari ed estrae verifiche, scadenze e impegni. Installabile come app, funziona offline.">
+    <meta property="og:image" content="og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="it_IT">
+    <meta property="og:site_name" content="CyberCalendar">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="CyberCalendar – agenda con Gemini">
+    <meta name="twitter:description" content="Calendario che legge Gmail e circolari · PWA · offline · installabile">
+    <meta name="twitter:image" content="og-image.png">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+    <link rel="apple-touch-icon" sizes="512x512" href="logo-512.png">
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="icon" type="image/x-icon" href="logo.ico">
+    <link rel="mask-icon" href="logo.png" color="#38bdf8">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "CyberCalendar",
+      "alternateName": "CyberCalendar – agenda con Gemini",
+      "description": "Calendario personale con Gemini che legge Gmail, PDF delle circolari ed estrae verifiche, scadenze e impegni. Installabile come PWA, funziona offline.",
+      "applicationCategory": "ProductivityApplication",
+      "operatingSystem": "Web, Android, iOS, Windows, macOS, Linux",
+      "browserRequirements": "Richiede JavaScript. Chrome/Edge/Firefox/Safari moderni.",
+      "inLanguage": "it",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+      "featureList": [
+        "Lettura automatica Gmail con Gemini",
+        "Estrazione date da PDF delle circolari",
+        "Calendario FullCalendar con vista mese/settimana/giorno",
+        "Promemoria prima di ogni impegno",
+        "Installabile come PWA (offline)",
+        "Login con Google o email + codice OTP",
+        "Esporta eventi",
+        "Tema chiaro/scuro",
+        "Statistiche studio"
+      ],
+      "screenshot": "og-image.png",
+      "aggregateRating": { "@type": "AggregateRating", "ratingValue": "5", "ratingCount": "1" }
+    }
+    </script>
+    <!-- v2.9: font self-hosted (font variabili locali) — niente più dipendenza da Google Fonts,
+         così l'app funziona anche sulle reti scolastiche che lo bloccano -->
+    <link rel="stylesheet" href="/vendor/fonts.css">
+    <link rel="modulepreload" href="app.js">
+    <link rel="preload" href="effects.js" as="script">
+    <link rel="stylesheet" href="app.css">
+</head>
+<body data-tema="scuro">
+<!-- v2.7: sfondo cyber HUD — griglia, angoli mirino, flusso dati (niente più lava lamp) -->
+<div class="hud-corners" aria-hidden="true"></div>
+<div class="data-stream" aria-hidden="true"></div>
+<div class="grid-overlay" aria-hidden="true"></div>
+<div id="toasts" aria-live="polite"></div>
+
+<!-- ===================== ACCESSO / REGISTRAZIONE ===================== -->
+<section id="auth-screen" class="auth">
+    <div class="auth-hero">
+        <div class="logo-row"><span class="logo-mark lg" aria-hidden="true"><svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="lgG-a" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#38bdf8"/><stop offset=".5" stop-color="#6366f1"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+              <linearGradient id="lgG2-a" x1="0" y1="120" x2="120" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+              <radialGradient id="lgGl-a" cx="60" cy="60" r="40" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#38bdf8" stop-opacity=".55"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient>
+            </defs>
+            <circle class="glow" cx="60" cy="60" r="48" fill="url(#lgGl-a)"/>
+            <g class="ring"><circle cx="60" cy="60" r="52" fill="none" stroke="url(#lgG-a)" stroke-width="2.5" stroke-dasharray="10 6" stroke-linecap="round" opacity=".7"/></g>
+            <rect x="26" y="32" width="68" height="56" rx="10" fill="#0a0f24" stroke="url(#lgG-a)" stroke-width="3"/>
+            <rect x="26" y="32" width="68" height="14" rx="10" fill="url(#lgG-a)"/>
+            <rect x="26" y="40" width="68" height="6" fill="url(#lgG-a)"/>
+            <rect x="40" y="24" width="5" height="16" rx="2.5" fill="url(#lgG2-a)"/>
+            <rect x="75" y="24" width="5" height="16" rx="2.5" fill="url(#lgG2-a)"/>
+            <g fill="#38bdf8"><circle cx="42" cy="58" r="2"/><circle cx="54" cy="58" r="2"/><circle cx="66" cy="58" r="2"/><circle cx="78" cy="58" r="2"/><circle cx="42" cy="70" r="2"/><circle cx="66" cy="70" r="2"/><circle cx="78" cy="70" r="2"/></g>
+            <circle cx="54" cy="70" r="7" fill="url(#lgG-a)"/>
+            <text x="54" y="74" font-family="system-ui,sans-serif" font-size="9" font-weight="700" fill="#0a0f24" text-anchor="middle">18</text>
+            <circle class="spark" cx="14" cy="22" r="2.5" fill="#38bdf8"/>
+            <circle class="spark" cx="106" cy="22" r="2.5" fill="#38bdf8"/>
+            <circle class="spark" cx="106" cy="98" r="2" fill="#6366f1"/>
+        </svg></span><span class="logo-text shimmer glitch" data-text="CYBERCALENDAR">CYBER<b>CALENDAR</b></span></div>
+        <h1>Il tuo calendario<br><span class="grad">che legge al posto tuo.</span></h1>
+        <p>Gemini trova verifiche, scadenze e riunioni nelle tue email e nelle circolari, e le mette in agenda. Tu confermi con un tocco.</p>
+        <ul class="hero-points">
+            <li><span>📧</span> Legge Gmail e PDF delle circolari</li>
+            <li><span>✨</span> Estrae date, orari e descrizioni</li>
+            <li><span>🔔</span> Promemoria prima di ogni impegno</li>
+            <li><span>🔒</span> Decidi sempre tu cosa salvare</li>
+        </ul>
+    </div>
+
+    <div class="auth-card glass">
+        <div id="auth-tabs" class="tabs">
+            <button class="tab active" data-vista="accesso" onclick="vistaAuth('accesso')">Accedi</button>
+            <button class="tab" data-vista="registra" onclick="vistaAuth('registra')">Registrati</button>
+            <span class="tab-glider"></span>
+        </div>
+
+        <!-- Schermata principale: email + codice, oppure Google / ospite, download app -->
+        <form id="v-accesso" class="vista" onsubmit="verificaAccesso(event)">
+            <h3 class="auth-titolo">Entra con la tua email</h3>
+            <p class="sub">Ti inviamo un codice a 6 cifre: niente password da ricordare.</p>
+            <label class="campo"><span>Email</span>
+                <input id="acc-email" type="email" class="input" autocomplete="email" required placeholder="mario@email.it"></label>
+            <button type="button" class="btn btn-ghost btn-block" id="btn-acc-codice" onclick="inviaCodiceAccesso()">📨 Invia codice</button>
+            <label class="campo hidden" id="campo-acc-codice" style="margin-top:.9rem"><span>Codice ricevuto</span>
+                <input id="acc-codice" class="input otp" inputmode="numeric" maxlength="7" autocomplete="one-time-code" placeholder="000000">
+                <small id="acc-feedback">Codice a 6 cifre, vale 10 minuti.</small></label>
+            <button class="btn btn-primary btn-block hidden" id="btn-acc-entra">Accedi</button>
+            <div class="divider"><span>oppure</span></div>
+            <button type="button" class="btn btn-google btn-block" onclick="loginGoogle()"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 010-9.4l-7.9-6.1a24 24 0 000 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg> Accedi con Google</button>
+            <button type="button" class="btn btn-ghost btn-block" onclick="entraOspite()">👤 Entra come ospite</button>
+            <button type="button" class="btn btn-scarica btn-block" id="btn-scarica-app" onclick="installaApp()">📲 Scarica l'app</button>
+            <p class="sub" style="text-align:center;margin-top:.6rem">
+                <button type="button" class="link" onclick="vistaAuth('login')"> 🔑 Accedi con nome utente e password</button>
+            </p>
+        </form>
+
+        <form id="v-login" class="vista hidden" onsubmit="faiLogin(event)" autocomplete="on">
+            <h3 class="auth-titolo">Accesso con password</h3>
+            <label class="campo"><span>Nome utente o email</span>
+                <input id="login-id" class="input" autocomplete="username" required placeholder="mario.rossi"></label>
+            <label class="campo"><span>Password</span>
+                <div class="pw-wrap"><input id="login-pw" type="password" class="input" autocomplete="current-password" required placeholder="••••••••">
+                <button type="button" class="pw-eye" onclick="mostraPw('login-pw', this)" aria-label="Mostra password">👁</button></div></label>
+            <button class="btn btn-primary btn-block" id="btn-login">Accedi</button>
+            <button type="button" class="link" onclick="vistaAuth('reset')">Password dimenticata?</button>
+            <button type="button" class="link" onclick="vistaAuth('accesso')">← Torna all'accesso con email</button>
+        </form>
+
+        <form id="v-registra" class="vista hidden" onsubmit="faiRegistrazione(event)" autocomplete="on">
+            <label class="campo"><span>Nome utente</span>
+                <input id="reg-username" class="input" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.]+" placeholder="mario.rossi">
+                <small>3-20 caratteri: lettere, numeri, "." e "_"</small></label>
+            <div class="campo"><span>Sei</span>
+                <div class="seg" id="reg-ruolo">
+                    <button type="button" class="active" data-v="studente">🎓 Studente</button>
+                    <button type="button" data-v="professore">👩‍🏫 Docente</button>
+                </div>
+                <small id="reg-ruolo-nota">I docenti pubblicano verifiche, interrogazioni e gite per le loro classi</small></div>
+            <label class="campo" id="campo-classe"><span>Classe</span>
+                <input id="reg-classe" class="input" placeholder="Es. 4BINFO" maxlength="10" autocomplete="off">
+                <small>Le verifiche e le gite pubblicate per la tua classe compaiono automaticamente in agenda</small></label>
+            <label class="campo"><span>Email personale</span>
+                <input id="reg-email" type="email" class="input" autocomplete="email" required placeholder="mario@email.it">
+                <small>Qui riceverai il codice di verifica a 6 cifre</small></label>
+            <label class="campo"><span>Password</span>
+                <div class="pw-wrap"><input id="reg-pw" type="password" class="input" autocomplete="new-password" required minlength="8" placeholder="Almeno 8 caratteri" oninput="forzaPw(this.value)">
+                <button type="button" class="pw-eye" onclick="mostraPw('reg-pw', this)" aria-label="Mostra password">👁</button></div>
+                <div class="meter"><i id="meter-bar"></i></div><small id="meter-txt">Scegli una password che non usi altrove</small></label>
+            <label class="campo"><span>Ripeti la password</span>
+                <input id="reg-pw2" type="password" class="input" autocomplete="new-password" required placeholder="••••••••"></label>
+            <button class="btn btn-primary btn-block" id="btn-reg">Crea account e invia codice</button>
+            <p class="nota">🔒 Non ti chiediamo mai la password della tua email: per Gmail e Calendar usi il login Google, che puoi revocare quando vuoi.</p>
+        </form>
+
+        <form id="v-codice" class="vista hidden" onsubmit="verificaCodice(event)">
+            <div class="step-icon">✉️</div>
+            <h3>Controlla la tua email</h3>
+            <p class="sub" id="codice-sub">Abbiamo inviato un codice a 6 cifre.</p>
+            <input id="codice-otp" class="input otp" inputmode="numeric" maxlength="7" autocomplete="one-time-code" placeholder="000000" required>
+            <button class="btn btn-primary btn-block" id="btn-otp">Verifica</button>
+            <button type="button" class="link" id="btn-reinvia" onclick="reinviaCodice()">Invia di nuovo il codice</button>
+            <button type="button" class="link" onclick="vistaAuth('registra')">← Modifica i dati</button>
+        </form>
+
+        <div id="v-benvenuto" class="vista hidden center">
+            <div class="step-icon pop">🎉</div>
+            <h3>Account creato!</h3>
+            <p class="sub">Questo è il tuo <b>codice utente</b>. Serve per recuperare la password: <b>salvalo ora</b>, non verrà mostrato di nuovo.</p>
+            <div class="codice-box" id="codice-utente-box">CC-XXXX-XXXX</div>
+            <div class="row">
+                <button class="btn btn-ghost" onclick="copiaCodiceUtente(this)">📋 Copia</button>
+                <button class="btn btn-ghost" onclick="scaricaCodiceUtente()">⬇ Scarica</button>
+            </div>
+            <label class="check"><input type="checkbox" id="codice-salvato" onchange="document.getElementById('btn-entra').disabled=!this.checked"> L'ho salvato in un posto sicuro</label>
+            <button class="btn btn-primary btn-block" id="btn-entra" disabled onclick="entraDopoRegistrazione()">Entra in CyberCalendar</button>
+        </div>
+
+        <form id="v-reset" class="vista hidden" onsubmit="faiReset(event)">
+            <h3>Recupera la password</h3>
+            <p class="sub">Inserisci il tuo nome utente e il codice utente ricevuto alla registrazione.</p>
+            <label class="campo"><span>Nome utente</span><input id="reset-username" class="input" required></label>
+            <label class="campo"><span>Codice utente</span><input id="reset-codice" class="input mono" required placeholder="CC-XXXX-XXXX"></label>
+            <label class="campo"><span>Nuova password</span>
+                <div class="pw-wrap"><input id="reset-pw" type="password" class="input" required minlength="8" autocomplete="new-password">
+                <button type="button" class="pw-eye" onclick="mostraPw('reset-pw', this)" aria-label="Mostra password">👁</button></div></label>
+            <button class="btn btn-primary btn-block" id="btn-reset">Imposta nuova password</button>
+            <button type="button" class="link" onclick="vistaAuth('login')">← Torna all'accesso</button>
+        </form>
+
+        <a class="diag-link" href="/installa_app.html">📲 Installa l'app o usala dal telefono</a>
+        <a class="diag-link" href="/api/diagnostica" target="_blank">🔧 Diagnostica (Gemini / Google / email)</a>
+    </div>
+</section>
+
+<!-- ===================== APP ===================== -->
+<div id="app" class="app hidden">
+    <header class="topbar glass">
+        <div class="logo-row"><span class="logo-mark sm" aria-hidden="true"><svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="lgG-h" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#38bdf8"/><stop offset=".5" stop-color="#6366f1"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+              <linearGradient id="lgG2-h" x1="0" y1="120" x2="120" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+            </defs>
+            <g class="ring"><circle cx="60" cy="60" r="52" fill="none" stroke="url(#lgG-h)" stroke-width="3" stroke-dasharray="10 6" stroke-linecap="round" opacity=".7"/></g>
+            <rect x="26" y="32" width="68" height="56" rx="10" fill="#0a0f24" stroke="url(#lgG-h)" stroke-width="3"/>
+            <rect x="26" y="32" width="68" height="14" rx="10" fill="url(#lgG-h)"/>
+            <rect x="26" y="40" width="68" height="6" fill="url(#lgG-h)"/>
+            <rect x="40" y="24" width="5" height="16" rx="2.5" fill="url(#lgG2-h)"/>
+            <rect x="75" y="24" width="5" height="16" rx="2.5" fill="url(#lgG2-h)"/>
+            <g fill="#38bdf8"><circle cx="42" cy="58" r="2"/><circle cx="54" cy="58" r="2"/><circle cx="66" cy="58" r="2"/><circle cx="78" cy="58" r="2"/><circle cx="42" cy="70" r="2"/><circle cx="66" cy="70" r="2"/><circle cx="78" cy="70" r="2"/></g>
+            <circle cx="54" cy="70" r="7" fill="url(#lgG-h)"/>
+            <text x="54" y="74" font-family="system-ui,sans-serif" font-size="9" font-weight="700" fill="#0a0f24" text-anchor="middle">18</text>
+        </svg></span><span class="logo-text shimmer glitch" data-text="CYBERCALENDAR">CYBER<b>CALENDAR</b></span></div>
+        <label class="search"><span>🔍</span><input id="cerca" type="search" placeholder="Cerca impegni…  ( / )" autocomplete="off"></label>
+        <div class="top-actions">
+            <span class="net-chip" id="netChip" title="Stato connessione"><span class="nd"></span><span class="nl">Online</span></span>
+            <button class="btn btn-ghost btn-gmail hidden" id="btn-gmail" onclick="scansionaGmail()"><span class="ping"></span>📧 <span class="lbl">Gmail</span></button>
+            <button class="btn btn-ghost btn-gmail" id="btn-comunicazioni" onclick="apriComunicazioni()"><span class="ping"></span>✉️ <span class="lbl">Comunicazioni</span><b id="com-badge" class="hidden" style="margin-left:2px">0</b></button>
+            <button class="btn btn-ghost" id="btn-pdf-top" onclick="document.getElementById('input-pdf').click()" title="Carica un PDF: l'IA trova verifiche e scadenze e le mette in agenda">📄 <span class="lbl">PDF</span></button>
+            <button class="icon-btn" onclick="cambiaTema()" id="btn-tema" title="Cambia tema" aria-label="Cambia tema">🌙</button>
+            <div class="menu">
+                <button class="avatar" id="avatar" onclick="toggleMenu(event)" aria-label="Menu utente">M<span class="stato" id="avatar-stato" title="Posta: non collegata"></span></button>
+                <div class="dropdown glass hidden" id="dropdown">
+                    <div class="dd-head"><b id="dd-nome">utente</b><small id="dd-email">email</small></div>
+                    <button onclick="apriProfilo()">👤 Profilo e collegamenti</button>
+                    <button onclick="apriConfigIA()">🤖 Configura IA (PDF)</button>
+                    <button onclick="esportaCalendario()">📤 Esporta .ics</button>
+                    <button onclick="document.getElementById('input-ics').click()">📥 Importa .ics</button>
+                    <input type="file" id="input-ics" accept=".ics,text/calendar" class="hidden" onchange="sceltoICS(event)">
+                    <button id="menu-installa" onclick="installaApp()">📲 Installa l'app</button>
+                    <button onclick="mostraScorciatoie()">⌨️ Scorciatoie</button>
+                    <button class="danger" onclick="esci()">⎋ Esci</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- v2.6: avviso se la chiave Gemini non è ancora configurata -->
+    <div id="banner-ia" class="banner-ia hidden">
+        <span class="bi-testo">🤖 <b>IA non configurata</b> — con una chiave Google AI Studio gratuita (30 secondi) l'app legge i PDF e trova verifiche e scadenze da sola.</span>
+        <span class="bi-azioni">
+            <button type="button" class="btn btn-primary btn-sm" onclick="apriConfigIA()">Configura ora</button>
+            <button type="button" class="bi-chiudi" onclick="chiudiBannerIA()" aria-label="Chiudi avviso" title="Non mostrare più">✕</button>
+        </span>
+    </div>
+
+    <main class="dash">
+        <section class="hero reveal">
+            <div>
+                <p class="eyebrow" id="hero-data">—</p>
+                <h2 id="hero-saluto">Ciao</h2>
+                <p class="hero-sub" id="hero-sub">Caricamento impegni…</p>
+            </div>
+            <div class="clock" id="orologio">--:--</div>
+        </section>
+
+        <section class="stats">
+            <article class="stat reveal" style="--d:.05s"><span class="stat-ico">📍</span><div><b class="num" id="st-oggi">0</b><small>Oggi</small></div></article>
+            <article class="stat reveal" style="--d:.1s"><span class="stat-ico">🗓️</span><div><b class="num" id="st-sett">0</b><small>Prossimi 7 giorni</small></div></article>
+            <article class="stat stat-next reveal" style="--d:.15s" onclick="vaiAlProssimo()">
+                <span class="stat-ico">⏳</span>
+                <div><b id="st-next-time">—</b><small id="st-next-title">Nessun impegno in arrivo</small></div>
+                <svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle id="ring-fg" cx="18" cy="18" r="15.5"/></svg>
+            </article>
+            <article class="stat reveal" style="--d:.2s"><span class="stat-ico">🎯</span><div><b class="num" id="st-tot">0</b><small>Totale in agenda</small></div></article>
+        </section>
+
+        <div class="grid">
+            <section class="card cal-card reveal" style="--d:.25s">
+                <div class="card-head">
+                    <div class="chips" id="chips">
+                        <button class="chip active" data-cat="tutti">Tutti <em id="n-tutti">0</em></button>
+                        <button class="chip c-scol" data-cat="scolastico">🎓 Scolastici <em id="n-scol">0</em></button>
+                        <button class="chip c-pers" data-cat="personale">🏠 Personali <em id="n-pers">0</em></button>
+                        <button class="chip c-ent" data-cat="entrambi" title="Impegni sia scolastici che personali">🔀 Entrambi <em id="n-ent">0</em></button>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="apriNuovo()">＋ Nuovo</button>
+                </div>
+                <div id="calendario">
+                    <div class="cal-skel" aria-hidden="true">
+                        <div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div>
+                    </div>
+                </div>
+                <p class="hint">💡 Clicca un giorno per aggiungere · trascina un evento per spostarlo</p>
+            </section>
+
+            <aside class="side">
+                <section class="card ai-card reveal" style="--d:.3s" id="ai-card">
+                    <div class="ai-glow"></div>
+                    <h3>✨ Assistente Gemini</h3>
+                    <p class="sub" id="ai-sub">Scrivi in italiano o trascina qui un PDF: lo trasformo in eventi.</p>
+                    <textarea id="ai-testo" class="input" rows="3" placeholder="Es. Verifica di matematica venerdì alle 10 e consegna relazione il 3 dicembre"></textarea>
+                    <div class="row">
+                        <button class="btn btn-primary grow" id="btn-ai" onclick="analizzaTestoIA()">Analizza</button>
+                        <button class="btn btn-ghost" onclick="document.getElementById('input-pdf').click()" title="Carica un PDF">📄 PDF</button>
+                        <input type="file" id="input-pdf" accept="application/pdf,.pdf" class="hidden" onchange="sceltoPDF(event)">
+                    </div>
+                    <div class="drop-overlay"><span>📄</span>Rilascia il PDF per analizzarlo</div>
+                </section>
+
+                <section class="card upcoming reveal" style="--d:.4s">
+                    <div class="card-head"><h3>Prossimi impegni</h3><small id="up-count"></small></div>
+                    <div id="lista-prossimi" class="timeline"></div>
+                </section>
+
+            </aside>
+        </div>
+    </main>
+
+    <button class="fab" onclick="apriNuovo()" aria-label="Nuovo evento">＋</button>
+</div>
+
+<!-- ===================== MODALI ===================== -->
+<div id="m-evento" class="overlay hidden" data-chiudi="m-evento">
+    <form class="modal glass" onsubmit="salvaEvento(event)">
+        <div class="m-head"><h3 id="ev-titolo-modal">Nuovo impegno</h3><button type="button" class="x" data-chiudi="m-evento">✕</button></div>
+        <label class="campo"><span>Titolo</span><input id="ev-titolo" class="input" required maxlength="120" placeholder="Es. Verifica di fisica"></label>
+        <div class="row2">
+            <label class="campo"><span>Data</span><input id="ev-data" type="date" class="input" required></label>
+            <label class="campo"><span>Ora</span><input id="ev-ora" type="time" class="input" required value="08:00"></label>
+        </div>
+        <div class="campo"><span>Categoria</span>
+            <div class="seg due-cat" id="ev-cat">
+                <button type="button" class="active" data-v="scolastico">🎓 Scolastico</button>
+                <button type="button" data-v="personale">🏠 Personale</button>
+            </div></div>
+        <label class="campo"><span>Tipo</span>
+            <select id="ev-tipo" class="input"></select></label>
+        <label class="campo"><span>Luogo <small>(facoltativo)</small></span>
+            <input id="ev-luogo" class="input" maxlength="80" placeholder="Es. Aula magna, palestra 2, lab. chimica…"></label>
+        <div class="campo hidden" id="box-classe"><span>Chi lo vede?</span>
+            <div class="seg" id="ev-vis">
+                <button type="button" class="active" data-v="io">🔒 Solo io</button>
+                <button type="button" data-v="classe">🎓 Tutta la classe</button>
+            </div>
+            <label class="campo hidden" id="campo-ev-classe" style="margin-top:.5rem; border-left:3px solid var(--acc,#38bdf8); padding-left:.6rem"><span><b>Classe</b> <small>(con cui condividere)</small></span>
+                <input id="ev-classe" class="input" list="lista-classi" placeholder="Es. 4BINFO" maxlength="10" autocomplete="off">
+                <small>Gli studenti di questa classe lo vedranno in sola lettura</small></label>
+        </div>
+        <datalist id="lista-classi"></datalist>
+        <label class="campo"><span>Promemoria</span>
+            <select id="ev-notifica" class="input">
+                <option value="10">10 minuti prima</option><option value="30" selected>30 minuti prima</option>
+                <option value="60">1 ora prima</option><option value="180">3 ore prima</option><option value="1440">1 giorno prima</option>
+            </select></label>
+        <label class="campo"><span>Note</span><textarea id="ev-desc" class="input" rows="2" placeholder="Aula, materiale, argomenti…"></textarea></label>
+        <label class="check hidden" id="ev-google-box"><input type="checkbox" id="ev-google" checked> Aggiungi anche a Google Calendar</label>
+        <div class="m-foot">
+            <button type="button" class="btn btn-ghost" data-chiudi="m-evento">Annulla</button>
+            <button class="btn btn-primary" id="btn-salva-ev">Salva</button>
+        </div>
+    </form>
+</div>
+
+<div id="m-dettaglio" class="overlay hidden" data-chiudi="m-dettaglio">
+    <div class="modal glass">
+        <div class="m-head"><span class="badge" id="d-badge">scolastico</span><button type="button" class="x" data-chiudi="m-dettaglio">✕</button></div>
+        <h3 id="d-titolo" class="d-titolo">—</h3>
+        <div class="d-meta"><span id="d-quando">—</span><span class="rel" id="d-rel"></span></div>
+        <small id="d-info" class="sub" style="display:block;margin:.2rem 0 .4rem"></small>
+        <small id="d-luogo" class="sub" style="display:none;margin:.1rem 0 .4rem;font-weight:700"></small>
+        <p id="d-desc" class="d-desc"></p>
+        <small id="d-fonte" class="sub"></small>
+        <div class="row" style="gap:.5rem;margin:.55rem 0 .1rem;flex-wrap:wrap">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="esportaEventoICS()">📅 Scarica .ics</button>
+            <a class="btn btn-ghost btn-sm" id="d-google" href="#" target="_blank" rel="noopener" style="text-decoration:none">🗓 Google Calendar</a>
+        </div>
+        <p id="d-readonly" class="d-readonly hidden">🔒 Impegno pubblicato dal docente: lo vedi ma non puoi modificarlo né eliminarlo.</p>
+        <div class="m-foot">
+            <button type="button" class="btn btn-ghost" data-chiudi="m-dettaglio">Chiudi</button>
+            <div class="row hidden" id="d-azioni">
+                <button class="btn btn-danger" onclick="eliminaEvento()">🗑 Elimina</button>
+                <button class="btn btn-primary" onclick="modificaEvento()">✏️ Modifica</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="m-comunicazioni" class="overlay hidden" data-chiudi="m-comunicazioni">
+    <div class="modal glass" style="max-width:720px">
+        <div class="m-head"><div><span class="badge accent">Posta</span><h3>Comunicazioni</h3></div><button type="button" class="x" data-chiudi="m-comunicazioni">✕</button></div>
+        <p class="nota" style="margin:.2rem 0 .6rem">Le email della tua casella collegata (scolastica o personale) arrivano qui in tempo reale. «Analizza» trova gli impegni nel testo; «Presa visione» le segna come lette.</p>
+        <div id="com-lista" style="max-height:52vh; overflow:auto; display:flex; flex-direction:column; gap:.5rem"></div>
+        <div class="m-foot"><button class="btn btn-ghost" data-chiudi="m-comunicazioni">Chiudi</button></div>
+    </div>
+</div>
+
+<div id="m-revisione" class="overlay hidden" data-chiudi="m-revisione">
+    <div class="modal glass wide">
+        <div class="m-head"><div><span class="badge accent">Conferma</span><h3 id="rev-titolo">Eventi trovati</h3></div><button type="button" class="x" data-chiudi="m-revisione">✕</button></div>
+        <div class="rev-tools"><button class="link" onclick="selezionaTutti(true)">Seleziona tutti</button> · <button class="link" onclick="selezionaTutti(false)">Nessuno</button></div>
+        <div id="rev-lista" class="rev-list"></div>
+        <label class="check hidden" id="rev-google-box"><input type="checkbox" id="rev-google" checked> Aggiungi anche a Google Calendar</label>
+        <div class="m-foot">
+            <button class="btn btn-ghost" data-chiudi="m-revisione">Annulla</button>
+            <button class="btn btn-primary" id="btn-rev-ok" onclick="confermaRevisione()">Salva selezionati</button>
+        </div>
+    </div>
+</div>
+
+<!-- v2.6: configurazione della chiave Gemini direttamente dall'app -->
+<div id="m-ia" class="overlay hidden" data-chiudi="m-ia">
+    <div class="modal glass">
+        <div class="m-head"><h3>🤖 Configura l'intelligenza artificiale</h3><button type="button" class="x" data-chiudi="m-ia">✕</button></div>
+        <p class="sub">Con la chiave Gemini l'app legge i <b>PDF</b> (circolari, orari, programmazioni) e le email e trasforma le date in eventi dell'agenda. La chiave è <b>gratuita</b>.</p>
+        <ol class="ia-passi">
+            <li>Apri <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> e accedi con un account Google</li>
+            <li>Premi <b>«Create API key»</b> e copia la chiave (inizia per <span class="mono">AIza…</span>)</li>
+            <li>Incollala qui sotto: la verifico subito con Google</li>
+        </ol>
+        <label class="campo"><span>Chiave API Gemini</span>
+            <input id="ia-chiave" type="password" class="input mono" placeholder="AIza…" autocomplete="off" spellcheck="false"></label>
+        <button type="button" class="btn btn-primary btn-block" id="btn-ia-salva" onclick="salvaChiaveIA()">Verifica e salva</button>
+
+        <div class="divider" style="margin:1rem 0 .2rem">Chiave di riserva (facoltativa)</div>
+        <p class="sub" style="margin:.3rem 0 .6rem">Se la chiave principale finisce la quota giornaliera gratuita, l'app passa <b>automaticamente</b> a questa senza fermarsi. Creane una seconda su <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a> (anche con un altro account Google: raddoppia la quota).</p>
+        <label class="campo"><span>Chiave di riserva</span>
+            <input id="ia-chiave-riserva" type="password" class="input mono" placeholder="AIza… (facoltativa)" autocomplete="off" spellcheck="false">
+            <small id="ia-riserva-stato" class="nota" style="margin:.3rem 0 0"></small></label>
+        <button type="button" class="btn btn-ghost btn-block" id="btn-ia-salva-riserva" onclick="salvaChiaveRiserva()">Salva chiave di riserva</button>
+        <p class="nota">🔒 La chiave resta sul tuo computer (file <b>.env</b>) e non viene mai mostrata né inviata ad altri. Puoi revocarla in ogni momento da Google AI Studio. Utenti ospite: serve un account per configurarla.</p>
+    </div>
+</div>
+
+<div id="m-profilo" class="overlay hidden" data-chiudi="m-profilo">
+    <div class="modal glass">
+        <div class="m-head"><h3>Profilo</h3><button type="button" class="x" data-chiudi="m-profilo">✕</button></div>
+        <div class="profilo-head"><div class="avatar big" id="p-avatar">M<span class="stato" id="p-avatar-stato" title="Posta: non collegata"></span></div><div><b id="p-nome">—</b><small id="p-email">—</small><small id="p-ruolo">—</small></div></div>
+        <div class="link-box hidden" id="p-classe-box">
+            <div><b>Classe</b><small id="p-classe-txt">—</small></div>
+            <div class="row" style="gap:.4rem">
+                <input id="p-classe-input" class="input" style="width:100px" maxlength="10" placeholder="4BINFO" autocomplete="off">
+                <button class="btn btn-ghost btn-sm" onclick="salvaClasse(this)">Salva</button>
+            </div>
+        </div>
+        <div class="link-box colonna">
+            <div><b>Google (Gmail + Calendar)</b><small id="p-google">Non collegato</small></div>
+            <button class="btn btn-ghost btn-sm" id="p-google-btn" onclick="collegaGoogle()">Collega</button>
+        </div>
+        <div class="link-box colonna">
+            <div><b>✉️ Posta in tempo reale</b><small id="p-posta">Non configurata</small></div>
+            <div class="row" style="gap:.4rem; flex-wrap:wrap">
+                <button class="btn btn-ghost btn-sm" id="p-giro-btn" onclick="controllaPostaOra(this)" title="Controlla subito Gmail e POP3 (ultimi 14 giorni)">🔄 Controlla ora</button>
+                <button class="btn btn-ghost btn-sm" id="p-posta-btn" onclick="mostraPosta()">Configura</button>
+            </div>
+            <p class="nota" style="margin:0">Collega l\'email <b>scolastica o personale</b> (es. <span style="white-space:nowrap">nome.cognome@istruzione.it</span>, @libero.it, @outlook.com…): le email con una data nell\'oggetto o nel testo diventano <b>impegni del calendario da sole</b>, in tempo reale.</p>
+            <div class="row" id="p-posta-form" style="gap:.4rem; display:none">
+                <input id="p-posta-email" class="input" style="flex:2; min-width:0" placeholder="email@provider.it" autocomplete="off">
+                <input id="p-posta-pass" class="input" style="flex:2; min-width:0" type="password" placeholder="password dell'email" autocomplete="off">
+                <input id="p-posta-host" class="input" style="flex:2; min-width:0" placeholder="server POP3 (opzionale)" autocomplete="off">
+                <button class="btn btn-primary btn-sm" style="flex:0" onclick="collegaPosta(this)">Collega</button>
+            </div>
+            <div class="row" style="gap:.4rem">
+                <small class="nota" style="margin:0; flex:1; min-width:0" id="p-posta-stato"></small>
+            </div>
+        </div>
+        <p class="nota">Il collegamento usa il login Google ufficiale: l'app non vede mai la password della tua email e puoi revocare l'accesso da myaccount.google.com/permissions.</p>
+        <div class="link-box">
+            <div><b>Notifiche nel browser</b><small id="p-notif">—</small></div>
+            <button class="btn btn-ghost btn-sm" onclick="attivaNotifiche()">Attiva</button>
+        </div>
+        <div class="m-foot"><button class="btn btn-danger" onclick="esci()">Esci</button></div>
+    </div>
+</div>
+
+<div id="m-scorciatoie" class="overlay hidden" data-chiudi="m-scorciatoie">
+    <div class="modal glass">
+        <div class="m-head"><h3>Scorciatoie da tastiera</h3><button type="button" class="x" data-chiudi="m-scorciatoie">✕</button></div>
+        <ul class="keys"><li><kbd>N</kbd> Nuovo impegno</li><li><kbd>/</kbd> Cerca</li><li><kbd>T</kbd> Vai a oggi</li><li><kbd>G</kbd> Scansiona Gmail</li><li><kbd>←</kbd><kbd>→</kbd> Periodo precedente / successivo</li><li><kbd>Esc</kbd> Chiudi</li></ul>
+    </div>
+</div>
+
+<script src="estrazione.js"></script>
+<script src="app.js"></script>
+<script src="effects.js" defer></script>
+</body>
+</html>
